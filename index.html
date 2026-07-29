@@ -32,6 +32,12 @@
     body.light .stat b { color:#17354a; } body.light .card { background:rgba(255,255,255,.94); border-color:#6ab6ca; } body.light .card p { color:#49657a; }
     button:hover { transform:translateY(-2px); filter:brightness(1.12); }
     .footer { display:flex; justify-content:space-between; gap:12px; margin:14px 4px 0; font-size:12px; color:var(--muted); }
+    .ranking { margin-top:14px; padding:13px 16px; border:1px solid rgba(69,243,255,.22); border-radius:12px; background:rgba(3,13,30,.48); }
+    .ranking-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:12px; letter-spacing:.12em; color:var(--cyan); }
+    .ranking small { color:var(--muted); letter-spacing:0; }
+    .ranking ol { display:grid; grid-template-columns:repeat(5,1fr); gap:7px; list-style:none; padding:0; margin:0; }
+    .ranking li { min-width:0; padding:7px 8px; border-radius:7px; background:rgba(128,193,255,.09); color:#d8ebff; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ranking li b { color:var(--yellow); margin-right:4px; } body.light .ranking { background:rgba(255,255,255,.62); border-color:#b5dce8; } body.light .ranking li { background:#e3f3f8; color:#284a60; }
     kbd { padding:2px 6px; border:1px solid #47617d; border-bottom-width:2px; border-radius:4px; color:#cdeaff; font-family:inherit; }
     @media (max-width:560px) { .shell { padding:14px; border-radius:16px; } .top { align-items:start; } .stats { gap:10px; } .stat b { font-size:16px; } .subtitle { font-size:10px; } .footer { justify-content:center; text-align:center; } .footer span:last-child { display:none; } }
   </style>
@@ -40,15 +46,19 @@
   <main class="shell">
     <div class="top"><div><div class="title-row"><h1>NEON BREAKER</h1><button class="theme-toggle" id="themeToggle" type="button">☀ 밝게</button></div><p class="subtitle">BREAK THE WALL · PROTECT THE CORE</p></div><div class="stats"><div class="stat">SCORE<b id="score">0000</b></div><div class="stat">LIVES<b id="lives">♥ ♥ ♥</b></div><div class="stat">LEVEL<b id="level">01</b></div></div></div>
     <div class="canvas-wrap"><canvas id="game" width="700" height="500" aria-label="벽돌 깨기 게임"></canvas><div class="screen" id="screen"><div class="card"><h2 id="screenTitle">READY?</h2><p id="screenText">마우스 또는 터치로 패들을 움직이세요.<br>벽돌을 모두 깨면 다음 레벨로 진입합니다.</p><button id="start">게임 시작</button></div></div></div>
+    <section class="ranking" aria-label="내 랭킹"><div class="ranking-head"><span>MY TOP 5</span><small>이 브라우저에 저장됩니다</small></div><ol id="rankingList"></ol></section>
     <div class="footer"><span><kbd>←</kbd> <kbd>→</kbd> 또는 마우스 · 터치로 조작</span><span>SPACE로 일시정지</span></div>
   </main>
   <script>
     const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
     const scoreEl=document.getElementById('score'), livesEl=document.getElementById('lives'), levelEl=document.getElementById('level');
-    const screen=document.getElementById('screen'), title=document.getElementById('screenTitle'), text=document.getElementById('screenText'), start=document.getElementById('start'), themeToggle=document.getElementById('themeToggle');
-    const W=canvas.width,H=canvas.height; let score=0,lives=3,level=1,running=false,paused=false,raf,keys={};
+    const screen=document.getElementById('screen'), title=document.getElementById('screenTitle'), text=document.getElementById('screenText'), start=document.getElementById('start'), themeToggle=document.getElementById('themeToggle'), rankingList=document.getElementById('rankingList');
+    const W=canvas.width,H=canvas.height; let score=0,lives=3,level=1,running=false,paused=false,raf,keys={},scoreRecorded=false;
     let paddle,ball,bricks,particles=[]; const colors=['#45f3ff','#ff4e9b','#ffe66d','#9b7bff','#5effaa'];
     function updateUI(){scoreEl.textContent=String(score).padStart(4,'0');livesEl.textContent='♥ '.repeat(lives).trim()||'—';levelEl.textContent=String(level).padStart(2,'0')}
+    function getRankings(){try{return JSON.parse(localStorage.getItem('neonBreakerRankings')||'[]')}catch{return[]}}
+    function renderRankings(){const ranks=getRankings();rankingList.innerHTML=Array.from({length:5},(_,i)=>{const r=ranks[i];return `<li><b>${i+1}.</b>${r?`${r.name} ${r.score}`:'—'}</li>`}).join('')}
+    function recordScore(){if(scoreRecorded)return;scoreRecorded=true;const name=(prompt('랭킹에 표시할 이름을 입력하세요.','PLAYER')||'PLAYER').trim().slice(0,10)||'PLAYER';const ranks=[...getRankings(),{name,score}].sort((a,b)=>b.score-a.score).slice(0,5);localStorage.setItem('neonBreakerRankings',JSON.stringify(ranks));renderRankings()}
     function resetBall(){paddle={x:W/2-58,y:H-36,w:116,h:13,dx:0};ball={x:W/2,y:H-55,r:8,dx:(Math.random()>.5?1:-1)*(1.5+level*.05),dy:-1.8-level*.07,stuck:true};}
     function makeBricks(){ const rows=Math.min(5+level,8), cols=10, gap=7, bw=(W-68-gap*(cols-1))/cols; bricks=[]; for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(level>2&&Math.random()<.08)continue;bricks.push({x:34+c*(bw+gap),y:46+r*29,w:bw,h:21,hp:r>4?2:1,color:colors[(r+level-1)%colors.length]})} }
     function burst(x,y,color){for(let i=0;i<12;i++){let a=Math.random()*Math.PI*2,s=1+Math.random()*3;particles.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:22+Math.random()*12,color})}}
@@ -63,15 +73,15 @@
     function step(){if(!running)return; if(!paused){if(keys.ArrowLeft)paddle.dx=-8;if(keys.ArrowRight)paddle.dx=8;paddle.x=clamp(paddle.x+paddle.dx,8,W-paddle.w-8);paddle.dx*=.68;
       if(!ball.stuck){ball.x+=ball.dx;ball.y+=ball.dy;if(ball.x-ball.r<0||ball.x+ball.r>W){ball.dx*=-1;ball.x=clamp(ball.x,ball.r,W-ball.r)}if(ball.y-ball.r<0)ball.dy*=-1;
       if(ball.dy>0&&ball.y+ball.r>=paddle.y&&ball.y-ball.r<paddle.y+paddle.h&&ball.x>paddle.x-ball.r&&ball.x<paddle.x+paddle.w+ball.r){const hit=(ball.x-(paddle.x+paddle.w/2))/(paddle.w/2);ball.dx=hit*2.5;ball.dy=-Math.abs(ball.dy);}
-      for(const b of bricks){if(!b.dead&&ball.x+ball.r>b.x&&ball.x-ball.r<b.x+b.w&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+b.h){b.hp--;ball.dy*=-1;burst(ball.x,ball.y,b.color);if(!b.hp){b.dead=true;score+=10}break}}bricks=bricks.filter(b=>!b.dead);if(!bricks.length){level++;makeBricks();resetBall();show('LEVEL '+level,'새로운 벽돌 벽이 생성되었습니다!','계속하기');}if(ball.y-ball.r>H){lives--;if(lives<=0){running=false;show('GAME OVER','최종 점수: '+score+'점','다시 시작')}else{resetBall();show('LIFE LOST','남은 기회: '+lives,'계속하기')}}}else{ball.x=paddle.x+paddle.w/2;ball.y=paddle.y-14}
+      for(const b of bricks){if(!b.dead&&ball.x+ball.r>b.x&&ball.x-ball.r<b.x+b.w&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+b.h){b.hp--;ball.dy*=-1;burst(ball.x,ball.y,b.color);if(!b.hp){b.dead=true;score+=10}break}}bricks=bricks.filter(b=>!b.dead);if(!bricks.length){level++;makeBricks();resetBall();show('LEVEL '+level,'새로운 벽돌 벽이 생성되었습니다!','계속하기');}if(ball.y-ball.r>H){lives--;if(lives<=0){running=false;recordScore();show('GAME OVER','최종 점수: '+score+'점','다시 시작')}else{resetBall();show('LIFE LOST','남은 기회: '+lives,'계속하기')}}}else{ball.x=paddle.x+paddle.w/2;ball.y=paddle.y-14}
       particles.forEach(p=>{p.x+=p.dx;p.y+=p.dy;p.dy+=.04;p.life--});particles=particles.filter(p=>p.life>0);updateUI();}draw();raf=requestAnimationFrame(step)}
     function show(h,p,b){title.textContent=h;text.innerHTML=p;start.textContent=b;screen.classList.remove('hide');paused=true}
-    function launch(){screen.classList.add('hide');if(!running){score=0;lives=3;level=1;makeBricks();resetBall();running=true;requestAnimationFrame(step)}paused=false;ball.stuck=false;updateUI()}
+    function launch(){screen.classList.add('hide');if(!running){score=0;lives=3;level=1;scoreRecorded=false;makeBricks();resetBall();running=true;requestAnimationFrame(step)}paused=false;ball.stuck=false;updateUI()}
     function setTheme(light){document.body.classList.toggle('light',light);themeToggle.textContent=light?'☾ 어둡게':'☀ 밝게';localStorage.setItem('neonBreakerTheme',light?'light':'dark');if(paddle)draw()}
     themeToggle.onclick=()=>setTheme(!document.body.classList.contains('light'));if(localStorage.getItem('neonBreakerTheme')==='light')setTheme(true);
     start.onclick=launch;window.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();if(running&&!screen.classList.contains('hide'))launch();else if(running){paused=true;show('PAUSED','잠시 숨을 고르세요.','계속하기')}}keys[e.key]=true});window.addEventListener('keyup',e=>keys[e.key]=false);
     function move(e){const r=canvas.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;paddle.x=clamp(cx/r.width*W-paddle.w/2,8,W-paddle.w-8)}canvas.addEventListener('mousemove',move);canvas.addEventListener('touchmove',e=>{e.preventDefault();move(e)},{passive:false});canvas.addEventListener('click',()=>{if(running&&!paused)ball.stuck=false});
-    makeBricks();resetBall();updateUI();draw();
+    makeBricks();resetBall();updateUI();renderRankings();draw();
   </script>
 </body>
 </html>
