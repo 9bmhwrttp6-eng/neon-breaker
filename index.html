@@ -49,7 +49,7 @@
     const W=canvas.width,H=canvas.height; let score=0,lives=3,level=1,running=false,paused=false,raf,keys={};
     let paddle,ball,bricks,particles=[]; const colors=['#45f3ff','#ff4e9b','#ffe66d','#9b7bff','#5effaa'];
     function updateUI(){scoreEl.textContent=String(score).padStart(4,'0');livesEl.textContent='♥ '.repeat(lives).trim()||'—';levelEl.textContent=String(level).padStart(2,'0')}
-    function resetBall(){paddle={x:W/2-58,y:H-36,w:116,h:13,dx:0};ball={x:W/2,y:H-55,r:8,dx:(Math.random()>.5?1:-1)*(2.35+level*.12),dy:-2.7-level*.12,stuck:true};}
+    function resetBall(){paddle={x:W/2-58,y:H-36,w:116,h:13,dx:0};ball={x:W/2,y:H-55,r:8,dx:(Math.random()>.5?1:-1)*(1.5+level*.05),dy:-1.8-level*.07,stuck:true};}
     function makeBricks(){ const rows=Math.min(5+level,8), cols=10, gap=7, bw=(W-68-gap*(cols-1))/cols; bricks=[]; for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(level>2&&Math.random()<.08)continue;bricks.push({x:34+c*(bw+gap),y:46+r*29,w:bw,h:21,hp:r>4?2:1,color:colors[(r+level-1)%colors.length]})} }
     function burst(x,y,color){for(let i=0;i<12;i++){let a=Math.random()*Math.PI*2,s=1+Math.random()*3;particles.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:22+Math.random()*12,color})}}
     function rect(x,y,w,h,color,glow=0){ctx.fillStyle=color;if(glow){ctx.shadowColor=color;ctx.shadowBlur=glow}ctx.fillRect(x,y,w,h);ctx.shadowBlur=0}
@@ -62,7 +62,7 @@
     function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
     function step(){if(!running)return; if(!paused){if(keys.ArrowLeft)paddle.dx=-8;if(keys.ArrowRight)paddle.dx=8;paddle.x=clamp(paddle.x+paddle.dx,8,W-paddle.w-8);paddle.dx*=.68;
       if(!ball.stuck){ball.x+=ball.dx;ball.y+=ball.dy;if(ball.x-ball.r<0||ball.x+ball.r>W){ball.dx*=-1;ball.x=clamp(ball.x,ball.r,W-ball.r)}if(ball.y-ball.r<0)ball.dy*=-1;
-      if(ball.dy>0&&ball.y+ball.r>=paddle.y&&ball.y-ball.r<paddle.y+paddle.h&&ball.x>paddle.x-ball.r&&ball.x<paddle.x+paddle.w+ball.r){const hit=(ball.x-(paddle.x+paddle.w/2))/(paddle.w/2);ball.dx=hit*3.9;ball.dy=-Math.abs(ball.dy);}
+      if(ball.dy>0&&ball.y+ball.r>=paddle.y&&ball.y-ball.r<paddle.y+paddle.h&&ball.x>paddle.x-ball.r&&ball.x<paddle.x+paddle.w+ball.r){const hit=(ball.x-(paddle.x+paddle.w/2))/(paddle.w/2);ball.dx=hit*2.5;ball.dy=-Math.abs(ball.dy);}
       for(const b of bricks){if(!b.dead&&ball.x+ball.r>b.x&&ball.x-ball.r<b.x+b.w&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+b.h){b.hp--;ball.dy*=-1;burst(ball.x,ball.y,b.color);if(!b.hp){b.dead=true;score+=10}break}}bricks=bricks.filter(b=>!b.dead);if(!bricks.length){level++;makeBricks();resetBall();show('LEVEL '+level,'새로운 벽돌 벽이 생성되었습니다!','계속하기');}if(ball.y-ball.r>H){lives--;if(lives<=0){running=false;show('GAME OVER','최종 점수: '+score+'점','다시 시작')}else{resetBall();show('LIFE LOST','남은 기회: '+lives,'계속하기')}}}else{ball.x=paddle.x+paddle.w/2;ball.y=paddle.y-14}
       particles.forEach(p=>{p.x+=p.dx;p.y+=p.dy;p.dy+=.04;p.life--});particles=particles.filter(p=>p.life>0);updateUI();}draw();raf=requestAnimationFrame(step)}
     function show(h,p,b){title.textContent=h;text.innerHTML=p;start.textContent=b;screen.classList.remove('hide');paused=true}
